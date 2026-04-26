@@ -31,31 +31,40 @@ Este repositorio contiene el entorno de simulación para el robot Yahboom ROSMas
 - `docker-compose.yml`: Configuración del entorno Docker.
 - `Dockerfile`: Definición de la imagen base de ROS 2.
 
-## Instrucciones de Control
+## Instrucciones de Ejecución
 
-Una vez dentro del contenedor y con el workspace compilado, puedes ejecutar los siguientes nodos de control:
+Para poner en marcha el sistema completo, abre diferentes pestañas de la terminal dentro del contenedor y ejecuta en orden:
 
-### 1. Control hacia un Punto Fijo
-Este nodo mueve el robot hacia una posición `(x, y)` específica utilizando la ley de control de Kelly & Diaz.
+### 1. Iniciar la Simulación (Gazebo + Bridge + Filtro LiDAR)
+```bash
+ros2 launch mi_proyecto_sim simulacion.launch.py
+```
 
-- **Comando básico:**
-  ```bash
-  ros2 run mi_proyecto_sim control_punto.py
-  ```
+### 2. Iniciar el Graficador (Opcional, para ver errores y trayectoria)
+```bash
+ros2 run mi_proyecto_sim plotter.py
+```
 
-- **Mandar una posición específica desde la terminal:**
-  Para cambiar el punto de destino (por ejemplo a X=3.0, Y=1.5), usa parámetros de ROS 2:
-  ```bash
-  ros2 run mi_proyecto_sim control_punto.py --ros-args -p target_x:=3.0 -p target_y:=1.5
-  ```
+### 3. Ejecutar el Controlador (Elegir uno)
 
-### 2. Seguimiento de Trayectoria Circular
-Este nodo hace que el robot siga una trayectoria circular de radio 0.25m.
+**Control hacia un Punto Fijo (PID):**
+```bash
+ros2 run mi_proyecto_sim control_punto.py
+```
 
-- **Comando:**
-  ```bash
-  ros2 run mi_proyecto_sim control_circulo.py
-  ```
+**Seguimiento de Trayectoria Circular (PID + Feedforward):**
+```bash
+ros2 run mi_proyecto_sim control_circulo.py
+```
+
+---
+
+## Mejoras Implementadas en Etapa 1
+
+- **Control PID:** Se sustituyó el control puramente proporcional por una arquitectura PID completa para mayor estabilidad y precisión.
+- **Monitoreo LiDAR:** Integración de sensor LiDAR con un campo de visión (FOV) filtrado de 110 grados.
+- **Entorno de Laberinto:** Simulación en un entorno complejo con obstáculos reales para pruebas de navegación.
+- **Detección de Colisiones:** Sistema de alertas en terminal que detecta proximidad crítica a objetos.
 
 ---
 **Nota:** Al terminar la ejecución con `Ctrl+C`, se generarán automáticamente reportes (CSV y gráficas PNG) en la carpeta `src/mi_proyecto_sim/` con los resultados de la prueba.

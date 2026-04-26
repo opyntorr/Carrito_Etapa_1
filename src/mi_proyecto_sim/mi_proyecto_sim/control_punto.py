@@ -24,13 +24,10 @@ class ControlPuntoReal(Node):
         )
         self.scan_sub = self.create_subscription(LaserScan, '/scan_filtered', self.scan_callback, qos_scan)
         
-        # Variables de APF (Evasión)
-        self.repulsion_x = 0.0
-        self.repulsion_y = 0.0
-        self.min_dist_frontal = 1.0
+        # Variables de LiDAR
+        self.distancia_lidar = 10.0
         self.obstaculo_cerca = False
-        self.umbral_frontal = 0.35
-        self.umbral_lateral = 0.25
+        self.umbral_alerta = 0.35
         
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.error_pub = self.create_publisher(Point, '/tracking_error', 10)
@@ -82,8 +79,8 @@ class ControlPuntoReal(Node):
                 continue
             distancia_minima = min(distancia_minima, r)
                 
-        self.min_dist_frontal = distancia_minima
-        self.obstaculo_cerca = (distancia_minima < self.umbral_frontal)
+        self.distancia_lidar = distancia_minima
+        self.obstaculo_cerca = (distancia_minima < self.umbral_alerta)
 
         # LOG DE DIAGNÓSTICO
         now = self.get_clock().now()
