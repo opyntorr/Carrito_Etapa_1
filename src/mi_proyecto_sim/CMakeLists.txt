@@ -22,12 +22,15 @@ install(PROGRAMS
   mi_proyecto_sim/control_circulo.py
   mi_proyecto_sim/control_punto.py
   mi_proyecto_sim/plotter.py
+  mi_proyecto_sim/filtro_lidar.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # Instalar directorios de recursos visuales y de simulación
 install(DIRECTORY
   launch
+  worlds
+  models
   DESTINATION share/${PROJECT_NAME}
 )
 

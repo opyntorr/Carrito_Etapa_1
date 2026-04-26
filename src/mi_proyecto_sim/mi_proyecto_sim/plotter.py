@@ -161,7 +161,7 @@ class RosmasterPlotter(Node):
         plt.savefig(os.path.join(dir_path, "ultima_trayectoria_rosmaster.png"))
         plt.close()
         
-        self.get_logger().info(f"✅ Reportes guardados en: {dir_path}")
+        self.get_logger().info(f"Reportes guardados en: {dir_path}")
 
 def main(args=None):
     rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
@@ -169,7 +169,7 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        node.get_logger().info("🛑 Deteniendo graficador y guardando archivos...")
+        node.get_logger().info("Deteniendo graficador y guardando archivos...")
         node.exportar_datos()
     finally:
         node.destroy_node()

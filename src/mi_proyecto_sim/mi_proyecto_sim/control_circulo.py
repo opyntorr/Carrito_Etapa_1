@@ -3,6 +3,8 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist, Point
 from nav_msgs.msg import Odometry
+from sensor_msgs.msg import LaserScan
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
 import math
 import tf_transformations
 from rclpy.signals import SignalHandlerOptions
@@ -13,6 +15,22 @@ class ControlCirculoReal(Node):
         
         # Suscriptores y Publicadores
         self.odom_sub = self.create_subscription(Odometry, '/odom', self.odom_callback, 10)
+        
+        qos_scan = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            reliability=ReliabilityPolicy.BEST_EFFORT
+        )
+        self.scan_sub = self.create_subscription(LaserScan, '/scan_filtered', self.scan_callback, qos_scan)
+        
+        # Variables de APF (Evasión)
+        self.repulsion_x = 0.0
+        self.repulsion_y = 0.0
+        self.min_dist_frontal = 1.0
+        self.obstaculo_cerca = False
+        self.umbral_frontal = 0.35
+        self.umbral_lateral = 0.25
+        
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.error_pub = self.create_publisher(Point, '/tracking_error', 10)
         self.path_pub = self.create_publisher(Point, '/desired_trajectory', 10)
@@ -29,6 +47,7 @@ class ControlCirculoReal(Node):
         self.int_e_y = 0.0
         self.prev_e_x = 0.0
         self.prev_e_y = 0.0
+        self.last_log_time = self.get_clock().now()
         
         # --- LÓGICA DE RESET INTERNO ---
         self.offset_x = None
@@ -53,7 +72,7 @@ class ControlCirculoReal(Node):
             self.offset_x = raw_x
             self.offset_y = raw_y
             self.offset_theta = raw_theta
-            self.get_logger().info(f"🔄 Círculo: Odometría reseteada a (0,0) local.")
+            self.get_logger().info(f"Circulo: Odometria reseteada a (0,0) local.")
 
         # Transformación de coordenadas relativas al inicio
         dx = raw_x - self.offset_x
@@ -63,6 +82,29 @@ class ControlCirculoReal(Node):
         self.x = dx * math.cos(-self.offset_theta) - dy * math.sin(-self.offset_theta)
         self.y = dx * math.sin(-self.offset_theta) + dy * math.cos(-self.offset_theta)
         self.theta = raw_theta - self.offset_theta
+
+    def scan_callback(self, msg):
+        distancia_minima = 10.0
+        
+        for r in msg.ranges:
+            if math.isinf(r) or math.isnan(r) or r < 0.01:
+                continue
+            distancia_minima = min(distancia_minima, r)
+                
+        self.min_dist_frontal = distancia_minima
+        self.obstaculo_cerca = (distancia_minima < self.umbral_frontal)
+
+        # LOG DE DIAGNÓSTICO
+        now = self.get_clock().now()
+        if (now - self.last_log_time).nanoseconds / 1e9 > 0.5:
+            if not self.obstaculo_cerca:
+                self.get_logger().info(f"LIDAR: Libre. Distancia: {distancia_minima:.2f}m")
+            else:
+                if distancia_minima < 0.22:
+                    self.get_logger().error(f"LIDAR: COLISION! Distancia: {distancia_minima:.2f}m")
+                else:
+                    self.get_logger().warn(f"LIDAR: OBSTACULO! Distancia: {distancia_minima:.2f}m")
+            self.last_log_time = now
 
     def control_loop(self):
         if self.offset_x is None: return
@@ -122,7 +164,7 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
-        node.get_logger().info("🛑 Deteniendo prueba circular...")
+        node.get_logger().info("Deteniendo prueba circular...")
         node.cmd_pub.publish(Twist())
     finally:
         node.destroy_node()
